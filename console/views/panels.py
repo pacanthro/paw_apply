@@ -27,6 +27,8 @@ def _toTimeDelta(duration):
             return timedelta(minutes=90)
         case "120M":
             return timedelta(minutes=120)
+        case "180M":
+            return timedelta(minutes=180)
 
 
 @method_decorator(decorators, name="dispatch")
