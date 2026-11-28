@@ -71,7 +71,7 @@ class VolunteerCSVDownloadView(View):
         response = HttpResponse(content_type='text/csv')
         response['Content-Disposition'] = 'attachment; filename="volunteers.csv"'
         event = get_current_event()
-        volunteers = Volunteer.objects.filter(event=event)
+        volunteers = Volunteer.objects.filter(event=event).exclude(state=ApplicationState.STATE_DENIED).exclude(state=ApplicationState.STATE_DELETED)
 
         writer = csv.writer(response)
         writer.writerow(["Fan Name", "Email", "Legal Name", "Telegram Handle", "Departments", "Days Available", "Available Setup", "Available Teardown"])
