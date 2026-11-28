@@ -1,8 +1,10 @@
 import datetime
 from django.db import models
 
-def get_current_event():
-    return Event.objects.filter(event_end__gte=datetime.date.today()).order_by('event_end').first()
+def get_current_event(canBeNone=False):
+    if canBeNone:
+        return Event.objects.filter(event_end__gte=datetime.date.today()).order_by('event_end').first()
+    return Event.objects.order_by('-event_end').first()
 
 # Create your models here.
 class ApplicationState(models.TextChoices):

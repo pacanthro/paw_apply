@@ -36,7 +36,7 @@ def __is_merchants_full():
 def index(request):
     max_merchants = 0
     merchant_count = 0
-    event = get_current_event()
+    event = get_current_event(canBeNone=True)
     content = MerchantContent.objects.first()
 
     if (event):
@@ -73,7 +73,7 @@ def new(request):
     if (__is_merchants_full()):
         return HttpResponseRedirect(reverse('merchants:index'))
 
-    event = get_current_event()
+    event = get_current_event(canBeNone=True)
     content = MerchantContent.objects.first()
     form = MerchantForm(request.POST)
 
@@ -96,7 +96,7 @@ def new(request):
     return render(request, 'merch-apply.html', context)
 
 def confirm(request):
-    event = get_current_event()
+    event = get_current_event(canBeNone=True)
     content = MerchantContent.objects.first()
     
     context = {
