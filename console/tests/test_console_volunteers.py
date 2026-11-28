@@ -150,6 +150,14 @@ class ConsoleVolunteerViewsTests(ConsoleViewBase):
 
     def test_volunteer_csv_download_includes_header(self):
         self._create_volunteer()
+        self._create_volunteer(
+            email="accepted@example.com",
+            volunteer_state=ApplicationState.STATE_ACCEPTED,
+        )
+        self._create_volunteer(
+            email="denied@example.com",
+            volunteer_state=ApplicationState.STATE_DENIED,
+        )
 
         response = self.client.get(reverse("console:volunteer-download"))
 
@@ -157,6 +165,8 @@ class ConsoleVolunteerViewsTests(ConsoleViewBase):
         self.assertTrue(response["Content-Type"].startswith("text/csv"))
         body = response.content.decode("utf-8")
         self.assertIn("Fan Name,Email,Legal Name", body)
+        self.assertIn("accepted@example.com", body)
+        self.assertNotIn("denied@example.com", body)
 
     @patch("console.views.volunteers.send_mass_paw_email")
     def test_volunteer_mass_email_sends(self, mock_send):
