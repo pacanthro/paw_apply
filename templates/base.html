@@ -37,9 +37,11 @@
                     <li class="nav-item">
                         <a class="nav-link {{ is_home|yesno:" active," }}" href="/">Home</a>
                     </li>
+                    {% if event.module_volunteers_enabled %}
                     <li class="nav-item">
                         <a class="nav-link {{ is_volunteers|yesno:" active," }}" href="/volunteers">Volunteers</a>
                     </li>
+                    {% endif %}
                     {% if event.module_panels_enabled %}
                     <li class="nav-item">
                         <a class="nav-link {{ is_panels|yesno:" active," }}" href="/panels">Panels</a>

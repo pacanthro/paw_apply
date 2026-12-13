@@ -53,6 +53,7 @@ class Event(models.Model):
     module_performers_enabled = models.BooleanField(default=False)
     module_partyfloor_enabled = models.BooleanField(default=False)
     module_competitors_enabled = models.BooleanField(default=False)
+    module_volunteers_enabled = models.BooleanField(default=False)
     voucher_performers = models.CharField(max_length=20, default="")
     voucher_volunteer = models.CharField(max_length=20, default="")
 
