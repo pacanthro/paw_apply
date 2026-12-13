@@ -5,7 +5,7 @@
 {% block content %}
 <h1>Welcome! I would like to...</h1>
 <div class="row">
-    {% if event.is_submissions_closed %}
+    {% if event.module_volunteers_enabled %}
     <div class="col-sm-4">
         <div class="card">
             <div class="card-body">
@@ -15,16 +15,7 @@
             </div>
         </div>
     </div>
-    {% else %}
-    <div class="col-sm-4">
-        <div class="card">
-            <div class="card-body">
-                <h5 class="card-title">{{volunteer_content.card_title}}</h5>
-                <p class="card-text">{{volunteer_content.card_body}}</p>
-                <a href="{% url 'volunteers:index' %}" class="btn btn-primary">{{volunteer_content.card_cta}}</a>
-            </div>
-        </div>
-    </div>
+    {% endif %}
     {% if event.module_panels_enabled %}
     <div class="col-sm-4 d-flex align-items-stretch">
         <div class="card">
@@ -81,7 +72,6 @@
             </div>
         </div>
     </div>
-    {% endif %}
     {% endif %}
 </div>
 {% endblock %}

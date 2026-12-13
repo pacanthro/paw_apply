@@ -6,7 +6,13 @@
 {% block content %}
 <h1>Volunteer Application</h1>
 {{page_content|safe}}
+{% if event.module_volunteers_enabled %}
 <form action="{% url 'volunteers:new' %}" method="post">
     {% crispy form %}
 </form>
+{% else %}
+<div class="alert alert-danger" role="alert">
+    Sorry Applictions for Volunteers are currently closed.
+</div>
+{% endif %}
 {% endblock %}

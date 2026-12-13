@@ -4,5 +4,7 @@
 
 {% block content %}
 {{ page_content|safe }}
+{% if event.is_submissions_closed == False and event.module_volunteers_enabled %}
 <a href="{% url 'volunteers:apply' %}" class="btn btn-primary btn-lg">Apply</a>
+{% endif %}
 {% endblock %}
