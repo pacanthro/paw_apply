@@ -16,6 +16,7 @@ class EventEditForm(forms.ModelForm):
             'module_performers_enabled',
             'module_partyfloor_enabled',
             'module_competitors_enabled',
+            'module_volunteers_enabled',
             'voucher_performers',
             'voucher_volunteer'
         )
@@ -40,6 +41,7 @@ class EventEditForm(forms.ModelForm):
                 'module_performers_enabled',
                 'module_partyfloor_enabled',
                 'module_competitors_enabled',
+                'module_volunteers_enabled',
                 'voucher_performers',
                 'voucher_volunteer'
             )
