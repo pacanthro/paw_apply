@@ -9,6 +9,7 @@ from core.models import DaysAvailable
 from performers.models import Performer
 
 class PerformerForm(forms.ModelForm):
+    email = forms.EmailField()
     captcha = CaptchaField()
     class Meta:
         model = Performer

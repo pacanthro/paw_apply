@@ -79,6 +79,13 @@ class ConsolePerformerViewsTests(ConsoleViewBase):
         self.assertTemplateUsed(response, "console-performer-detail.html")
         self.assertEqual(response.context["performer"], self.performer)
 
+    def test_performer_detail_missing_record_returns_404(self):
+        response = self.client.get(
+            reverse("console:performer-detail", args=[self.performer.id + 9999])
+        )
+
+        self.assertEqual(response.status_code, 404)
+
     @patch("console.views.performers.send_paw_email_new")
     def test_performer_accept_updates_state(self, mock_send):
         response = self.client.get(
@@ -89,6 +96,23 @@ class ConsolePerformerViewsTests(ConsoleViewBase):
         self.performer.refresh_from_db()
         self.assertEqual(self.performer.performer_state, ApplicationState.STATE_ACCEPTED)
         mock_send.assert_called_once()
+
+    @patch("console.views.performers.send_paw_email_new", side_effect=RuntimeError("email service unavailable"))
+    def test_performer_accept_email_failure_propagates_after_state_change(self, mock_send):
+        with self.assertRaisesMessage(RuntimeError, "email service unavailable"):
+            self.client.get(reverse("console:performer-accept", args=[self.performer.id]))
+
+        self.performer.refresh_from_db()
+        self.assertEqual(self.performer.performer_state, ApplicationState.STATE_ACCEPTED)
+        mock_send.assert_called_once()
+
+    def test_performer_accept_missing_record_returns_404(self):
+        response = self.client.get(
+            reverse("console:performer-accept", args=[self.performer.id + 9999])
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(Performer.objects.count(), 1)
 
     @patch("console.views.performers.send_paw_email_new")
     def test_performer_waitlist_updates_state(self, mock_send):
@@ -153,6 +177,61 @@ class ConsolePerformerViewsTests(ConsoleViewBase):
         self.performer.refresh_from_db()
         self.assertEqual(self.performer.performer_state, ApplicationState.STATE_ASSIGNED)
         self.assertEqual(response["Location"], reverse("console:performer-schedule"))
+        mock_send.assert_called_once()
+
+    def test_performer_assign_rejects_unavailable_day(self):
+        unavailable_day = self.day
+        unavailable_day.available_scheduling = False
+        unavailable_day.save(update_fields=["available_scheduling"])
+
+        response = self.client.post(
+            reverse("console:performer-assign", args=[self.performer.id]),
+            data={"scheduled_day": unavailable_day.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("scheduled_day", response.context["form"].errors)
+        self.performer.refresh_from_db()
+        self.assertIsNone(self.performer.scheduled_day)
+        self.assertEqual(self.performer.performer_state, ApplicationState.STATE_NEW)
+
+    @patch("console.views.performers.send_paw_email_new")
+    def test_performer_assign_rejects_unlisted_time(self, mock_send):
+        self.client.post(
+            reverse("console:performer-assign", args=[self.performer.id]),
+            data={"scheduled_day": self.day.pk},
+        )
+        self.performer.refresh_from_db()
+
+        response = self.client.post(
+            reverse("console:performer-assign", args=[self.performer.id]),
+            data={"scheduled_time": "2099-01-01T00:00:00+0000"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("scheduled_time", response.context["form"].errors)
+        self.performer.refresh_from_db()
+        self.assertEqual(self.performer.performer_state, ApplicationState.STATE_NEW)
+        self.assertIsNone(self.performer.scheduled_time)
+        mock_send.assert_not_called()
+
+    @patch("console.views.performers.send_paw_email_new", side_effect=RuntimeError("email service unavailable"))
+    def test_performer_assignment_email_failure_propagates_after_assignment(self, mock_send):
+        self.client.post(
+            reverse("console:performer-assign", args=[self.performer.id]),
+            data={"scheduled_day": self.day.pk},
+        )
+        slot_time = timezone.localtime(self.performer_start).strftime("%Y-%m-%dT%H:%M:%S%z")
+
+        with self.assertRaisesMessage(RuntimeError, "email service unavailable"):
+            self.client.post(
+                reverse("console:performer-assign", args=[self.performer.id]),
+                data={"scheduled_time": slot_time},
+            )
+
+        self.performer.refresh_from_db()
+        self.assertEqual(self.performer.performer_state, ApplicationState.STATE_ASSIGNED)
+        self.assertIsNotNone(self.performer.scheduled_time)
         mock_send.assert_called_once()
 
     def test_performer_unschedule_uses_referer(self):
