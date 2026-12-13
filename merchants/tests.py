@@ -87,6 +87,46 @@ class MerchantTests(TestCase):
 
         self.assertTrue(form.is_valid())
 
+    def test_form_rejects_missing_required_fields(self):
+        data = self._valid_form_data()
+        data.pop("legal_name")
+        data["business_name"] = ""
+        form = MerchantForm(data=data)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("legal_name", form.errors)
+        self.assertIn("business_name", form.errors)
+
+    def test_form_rejects_malformed_email(self):
+        form = MerchantForm(data=self._valid_form_data(email="not-an-email"))
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("email", form.errors)
+
+    def test_form_rejects_unknown_or_deleted_table(self):
+        deleted_table = Table.objects.create(key="DEAD", name="Deleted", order=3, deleted=True)
+
+        for table_size in ("MISSING", deleted_table.pk):
+            with self.subTest(table_size=table_size):
+                form = MerchantForm(data=self._valid_form_data(table_size=table_size))
+                self.assertFalse(form.is_valid())
+                self.assertIn("table_size", form.errors)
+
+    def test_duplicate_email_is_scoped_to_event(self):
+        other_event = Event.objects.create(
+            event_name="Other Event",
+            event_start=self.event.event_start - datetime.timedelta(days=30),
+            event_end=self.event.event_end - datetime.timedelta(days=30),
+            submissions_end=self.event.submissions_end - datetime.timedelta(days=30),
+            max_merchants=10,
+            module_merchants_enabled=True,
+        )
+        self._create_merchant(event=other_event, email="reused@example.com")
+
+        form = MerchantForm(data=self._valid_form_data(email="reused@example.com"))
+
+        self.assertTrue(form.is_valid())
+
     def test_is_merchants_full_counts_tables_and_excludes_denied_deleted(self):
         self.event.max_merchants = 1
         self.event.save()
@@ -154,6 +194,39 @@ class MerchantTests(TestCase):
         self.assertEqual(Merchant.objects.count(), 1)
         self.assertEqual(Merchant.objects.first().email, "merchant@example.com")
 
+        mock_send_email.assert_called_once()
+
+    @patch("merchants.views.send_paw_email_new")
+    def test_new_invalid_form_rerenders_without_creating_or_emailing(self, mock_send_email):
+        response = self.client.post(
+            reverse("merchants:new"),
+            data=self._valid_form_data(email="invalid-email", business_name=""),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "merch-apply.html")
+        self.assertIn("email", response.context["form"].errors)
+        self.assertIn("business_name", response.context["form"].errors)
+        self.assertEqual(Merchant.objects.count(), 0)
+        mock_send_email.assert_not_called()
+
+    @patch("merchants.views.send_paw_email_new")
+    def test_new_duplicate_email_does_not_create_or_email(self, mock_send_email):
+        self._create_merchant(email="merchant@example.com")
+
+        response = self.client.post(reverse("merchants:new"), data=self._valid_form_data())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("email", response.context["form"].errors)
+        self.assertEqual(Merchant.objects.count(), 1)
+        mock_send_email.assert_not_called()
+
+    @patch("merchants.views.send_paw_email_new", side_effect=RuntimeError("email service unavailable"))
+    def test_new_email_failure_propagates_after_application_is_saved(self, mock_send_email):
+        with self.assertRaisesMessage(RuntimeError, "email service unavailable"):
+            self.client.post(reverse("merchants:new"), data=self._valid_form_data())
+
+        self.assertEqual(Merchant.objects.count(), 1)
         mock_send_email.assert_called_once()
 
     def test_index_renders_template_and_context(self):
