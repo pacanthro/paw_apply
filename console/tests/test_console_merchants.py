@@ -81,6 +81,13 @@ class ConsoleMerchantViewsTests(ConsoleViewBase):
         self.assertTemplateUsed(response, "console-merchants-detail.html")
         self.assertEqual(response.context["merchant"], self.merchant)
 
+    def test_merchant_detail_missing_record_returns_404(self):
+        response = self.client.get(
+            reverse("console:merchant-detail", args=[self.merchant.id + 9999])
+        )
+
+        self.assertEqual(response.status_code, 404)
+
     def test_merchant_csv_download_excludes_deleted(self):
         deleted = Merchant.objects.create(
             event=self.event,
@@ -127,6 +134,20 @@ class ConsoleMerchantViewsTests(ConsoleViewBase):
         self.assertEqual(self.merchant.merchant_state, MerchantState.STATE_PAYMENT)
         mock_send.assert_called_once()
 
+    @patch("console.views.merchants.send_paw_email_new")
+    def test_merchant_payment_request_rejects_invalid_state_without_side_effects(self, mock_send):
+        response = self.client.get(reverse("console:merchant-payment", args=[self.merchant.id]))
+
+        self.assertEqual(response.status_code, 400)
+        self.merchant.refresh_from_db()
+        self.assertEqual(self.merchant.merchant_state, MerchantState.STATE_NEW)
+        mock_send.assert_not_called()
+
+    def test_merchant_payment_request_missing_record_returns_404(self):
+        response = self.client.get(reverse("console:merchant-payment", args=[self.merchant.id + 9999]))
+
+        self.assertEqual(response.status_code, 404)
+
     @patch("console.views.merchants.oauth.create_client")
     @patch("console.views.merchants.send_paw_email_new")
     def test_merchant_payment_confirmed_calls_oauth(self, mock_send, mock_client):
@@ -149,6 +170,29 @@ class ConsoleMerchantViewsTests(ConsoleViewBase):
         mock_send.assert_called_once()
         client.post.assert_called_once()
         client.put.assert_called_once()
+
+    @patch("console.views.merchants.send_paw_email_new")
+    def test_merchant_payment_confirmation_rejects_invalid_state(self, mock_send):
+        response = self.client.get(reverse("console:merchant-confirm", args=[self.merchant.id]))
+
+        self.assertEqual(response.status_code, 400)
+        self.merchant.refresh_from_db()
+        self.assertEqual(self.merchant.merchant_state, MerchantState.STATE_NEW)
+        mock_send.assert_not_called()
+
+    @patch("console.views.merchants.oauth.create_client", side_effect=RuntimeError("OAuth unavailable"))
+    @patch("console.views.merchants.send_paw_email_new")
+    def test_confirmation_oauth_failure_propagates_after_state_and_email(self, mock_send, mock_client):
+        self.merchant.merchant_state = MerchantState.STATE_PAYMENT
+        self.merchant.save()
+
+        with self.assertRaisesMessage(RuntimeError, "OAuth unavailable"):
+            self.client.get(reverse("console:merchant-confirm", args=[self.merchant.id]))
+
+        self.merchant.refresh_from_db()
+        self.assertEqual(self.merchant.merchant_state, MerchantState.STATE_CONFIRMED)
+        mock_send.assert_called_once()
+        mock_client.assert_called_once()
 
     @patch("console.views.merchants.send_paw_email_new")
     def test_merchant_waitlist_updates_state(self, mock_send):
@@ -186,4 +230,31 @@ class ConsoleMerchantViewsTests(ConsoleViewBase):
             response["Location"],
             reverse("console:merchant-detail", args=[self.merchant.id]),
         )
+        mock_send.assert_called_once()
+
+    @patch("console.views.merchants.send_paw_email_new")
+    def test_merchant_assign_rejects_non_integer_table_number(self, mock_send):
+        response = self.client.post(
+            reverse("console:merchant-assign", args=[self.merchant.id]),
+            data={"table_number": "not-a-number"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("table_number", response.context["form"].errors)
+        self.merchant.refresh_from_db()
+        self.assertIsNone(self.merchant.table_number)
+        self.assertEqual(self.merchant.merchant_state, MerchantState.STATE_NEW)
+        mock_send.assert_not_called()
+
+    @patch("console.views.merchants.send_paw_email_new")
+    def test_merchant_assign_allows_blank_table_number(self, mock_send):
+        response = self.client.post(
+            reverse("console:merchant-assign", args=[self.merchant.id]),
+            data={"table_number": ""},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.merchant.refresh_from_db()
+        self.assertIsNone(self.merchant.table_number)
+        self.assertEqual(self.merchant.merchant_state, MerchantState.STATE_ASSIGNED)
         mock_send.assert_called_once()

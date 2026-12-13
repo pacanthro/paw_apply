@@ -7,6 +7,8 @@ from core.models import DaysAvailable
 from merchants.models import Merchant, Table
 
 class MerchantForm(forms.ModelForm):
+    email = forms.EmailField()
+
     class Meta:
         model = Merchant
         fields = (
