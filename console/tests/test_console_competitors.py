@@ -64,6 +64,13 @@ class ConsoleCompetitorViewsTests(ConsoleViewBase):
         self.assertTemplateUsed(response, "console-competitor-detail.html")
         self.assertEqual(response.context["competitor"], self.competitor)
 
+    def test_competitor_detail_missing_record_returns_404(self):
+        response = self.client.get(
+            reverse("console:competitor-detail", args=[self.competitor.id + 9999])
+        )
+
+        self.assertEqual(response.status_code, 404)
+
     @patch("console.views.competitors.send_paw_email_new")
     def test_competitor_accept_updates_state(self, mock_send):
         response = self.client.get(
@@ -75,6 +82,23 @@ class ConsoleCompetitorViewsTests(ConsoleViewBase):
         self.assertEqual(self.competitor.competitor_state, ApplicationState.STATE_ACCEPTED)
         mock_send.assert_called_once()
 
+    @patch("console.views.competitors.send_paw_email_new", side_effect=RuntimeError("email service unavailable"))
+    def test_competitor_accept_email_failure_propagates_after_state_change(self, mock_send):
+        with self.assertRaisesMessage(RuntimeError, "email service unavailable"):
+            self.client.get(reverse("console:competitor-accept", args=[self.competitor.id]))
+
+        self.competitor.refresh_from_db()
+        self.assertEqual(self.competitor.competitor_state, ApplicationState.STATE_ACCEPTED)
+        mock_send.assert_called_once()
+
+    def test_competitor_accept_missing_record_returns_404(self):
+        response = self.client.get(
+            reverse("console:competitor-accept", args=[self.competitor.id + 9999])
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(Competitor.objects.count(), 1)
+
     @patch("console.views.competitors.send_paw_email_new")
     def test_competitor_decline_updates_state(self, mock_send):
         response = self.client.get(
@@ -82,6 +106,15 @@ class ConsoleCompetitorViewsTests(ConsoleViewBase):
         )
 
         self.assertEqual(response.status_code, 302)
+        self.competitor.refresh_from_db()
+        self.assertEqual(self.competitor.competitor_state, ApplicationState.STATE_DENIED)
+        mock_send.assert_called_once()
+
+    @patch("console.views.competitors.send_paw_email_new", side_effect=RuntimeError("email service unavailable"))
+    def test_competitor_decline_email_failure_propagates_after_state_change(self, mock_send):
+        with self.assertRaisesMessage(RuntimeError, "email service unavailable"):
+            self.client.get(reverse("console:competitor-decline", args=[self.competitor.id]))
+
         self.competitor.refresh_from_db()
         self.assertEqual(self.competitor.competitor_state, ApplicationState.STATE_DENIED)
         mock_send.assert_called_once()

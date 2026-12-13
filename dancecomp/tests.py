@@ -57,6 +57,29 @@ class DanceCompViewsTests(TestCase):
             "performer_five": "",
         }
 
+    def test_new_invalid_fields_rerender_without_creating_or_emailing(self):
+        data = self._valid_post_data()
+        data["email"] = "not-an-email"
+        data["music_url"] = "not-a-url"
+
+        with patch("dancecomp.views.send_paw_email_new") as mock_send_email:
+            response = self.client.post(reverse("dancecomp:new"), data=data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "dancecomp-apply.html")
+        self.assertIn("email", response.context["form"].errors)
+        self.assertIn("music_url", response.context["form"].errors)
+        self.assertEqual(Competitor.objects.count(), 0)
+        mock_send_email.assert_not_called()
+
+    @patch("dancecomp.views.send_paw_email_new", side_effect=RuntimeError("email service unavailable"))
+    def test_new_email_failure_propagates_after_competitor_is_saved(self, mock_send_email):
+        with self.assertRaisesMessage(RuntimeError, "email service unavailable"):
+            self.client.post(reverse("dancecomp:new"), data=self._valid_post_data())
+
+        self.assertEqual(Competitor.objects.count(), 1)
+        mock_send_email.assert_called_once()
+
     def test_index_renders_with_event(self):
         response = self.client.get(reverse("dancecomp:index"))
         self.assertEqual(response.status_code, 200)
@@ -102,22 +125,49 @@ class DanceCompViewsTests(TestCase):
 
 
 class CompetitorFormTests(TestCase):
+    def _valid_form_data(self, **overrides):
+        data = {
+            "email": "competitor@example.com",
+            "legal_name": "Legal Name",
+            "fan_name": "Fan Name",
+            "competitor_name": "Stage Name",
+            "phone_number": "555-123-4567",
+            "twitter_handle": "",
+            "telegram_handle": "",
+            "music_url": "https://example.com/music",
+            "is_group": False,
+            "performer_two": "",
+            "performer_three": "",
+            "performer_four": "",
+            "performer_five": "",
+        }
+        data.update(overrides)
+        return data
+
     def test_optional_fields_are_not_required(self):
-        form = CompetitorForm(
-            data={
-                "email": "competitor@example.com",
-                "legal_name": "Legal Name",
-                "fan_name": "Fan Name",
-                "competitor_name": "Stage Name",
-                "phone_number": "555-123-4567",
-                "twitter_handle": "",
-                "telegram_handle": "",
-                "music_url": "https://example.com/music",
-                "is_group": False,
-                "performer_two": "",
-                "performer_three": "",
-                "performer_four": "",
-                "performer_five": "",
-            }
-        )
+        form = CompetitorForm(data=self._valid_form_data())
         self.assertTrue(form.is_valid())
+
+    def test_form_rejects_malformed_email(self):
+        form = CompetitorForm(data=self._valid_form_data(email="invalid-email"))
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("email", form.errors)
+
+    def test_form_rejects_invalid_music_url(self):
+        form = CompetitorForm(data=self._valid_form_data(music_url="not-a-url"))
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("music_url", form.errors)
+
+    def test_form_reports_missing_required_fields(self):
+        data = self._valid_form_data()
+        for field in ("email", "legal_name", "fan_name", "competitor_name", "phone_number", "music_url"):
+            data.pop(field)
+
+        form = CompetitorForm(data=data)
+
+        self.assertFalse(form.is_valid())
+        for field in ("email", "legal_name", "fan_name", "competitor_name", "phone_number", "music_url"):
+            with self.subTest(field=field):
+                self.assertIn(field, form.errors)

@@ -8,6 +8,8 @@ from core.models import DaysAvailable
 from dancecomp.models import Competitor
 
 class CompetitorForm(forms.ModelForm):
+    email = forms.EmailField()
+
     class Meta:
         model = Competitor
         fields = (
