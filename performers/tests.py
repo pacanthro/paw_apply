@@ -133,6 +133,32 @@ class PerformerViewsTests(TestCase):
         self.assertEqual(Performer.objects.count(), 0)
         send_paw_email_new.assert_not_called()
 
+    @patch("captcha.fields.settings.CAPTCHA_TEST_MODE", True)
+    @patch("performers.views.send_paw_email_new")
+    def test_new_view_rejects_malformed_email_without_side_effects(self, send_paw_email_new):
+        response = self.client.post(
+            reverse("performers:new"),
+            data=self._valid_post_data(email="not-an-email"),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("email", response.context["form"].errors)
+        self.assertEqual(Performer.objects.count(), 0)
+        send_paw_email_new.assert_not_called()
+
+    @patch("captcha.fields.settings.CAPTCHA_TEST_MODE", True)
+    @patch("performers.views.send_paw_email_new")
+    def test_new_view_rejects_invalid_set_url_without_side_effects(self, send_paw_email_new):
+        response = self.client.post(
+            reverse("performers:new"),
+            data=self._valid_post_data(set_link="not-a-url"),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("set_link", response.context["form"].errors)
+        self.assertEqual(Performer.objects.count(), 0)
+        send_paw_email_new.assert_not_called()
+
     @patch("performers.views.send_paw_email_new")
     def test_new_view_rejects_missing_captcha(self, send_paw_email_new):
         data = self._valid_post_data()
@@ -147,6 +173,28 @@ class PerformerViewsTests(TestCase):
         self.assertIn("captcha", form.errors)
         self.assertEqual(Performer.objects.count(), 0)
         send_paw_email_new.assert_not_called()
+
+    @patch("captcha.fields.settings.CAPTCHA_TEST_MODE", True)
+    @patch("performers.views.send_paw_email_new")
+    def test_new_view_rejects_failed_captcha(self, send_paw_email_new):
+        response = self.client.post(
+            reverse("performers:new"),
+            data=self._valid_post_data(captcha_1="WRONG"),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("captcha", response.context["form"].errors)
+        self.assertEqual(Performer.objects.count(), 0)
+        send_paw_email_new.assert_not_called()
+
+    @patch("captcha.fields.settings.CAPTCHA_TEST_MODE", True)
+    @patch("performers.views.send_paw_email_new", side_effect=RuntimeError("email service unavailable"))
+    def test_new_view_email_failure_propagates_after_application_is_saved(self, send_paw_email_new):
+        with self.assertRaisesMessage(RuntimeError, "email service unavailable"):
+            self.client.post(reverse("performers:new"), data=self._valid_post_data())
+
+        self.assertEqual(Performer.objects.count(), 1)
+        send_paw_email_new.assert_called_once()
 
     def test_confirm_view_renders(self):
         response = self.client.get(reverse("performers:confirm"))
@@ -243,6 +291,33 @@ class PerformerFormTests(TestCase):
 
         self.assertFalse(form.is_valid())
         self.assertIn("captcha", form.errors)
+
+    @patch("captcha.fields.settings.CAPTCHA_TEST_MODE", True)
+    def test_form_rejects_malformed_email(self):
+        form = PerformerForm(data=self._valid_form_data(email="invalid-email"))
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("email", form.errors)
+
+    @patch("captcha.fields.settings.CAPTCHA_TEST_MODE", True)
+    def test_form_rejects_invalid_set_url(self):
+        form = PerformerForm(data=self._valid_form_data(set_link="invalid-url"))
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("set_link", form.errors)
+
+    @patch("captcha.fields.settings.CAPTCHA_TEST_MODE", True)
+    def test_form_reports_all_missing_required_fields(self):
+        data = self._valid_form_data()
+        for field in ("legal_name", "fan_name", "phone_number", "biography", "dj_history", "set_link"):
+            data.pop(field)
+
+        form = PerformerForm(data=data)
+
+        self.assertFalse(form.is_valid())
+        for field in ("legal_name", "fan_name", "phone_number", "biography", "dj_history", "set_link"):
+            with self.subTest(field=field):
+                self.assertIn(field, form.errors)
 
 
 class PerformerModelTests(TestCase):
