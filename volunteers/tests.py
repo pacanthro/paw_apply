@@ -119,6 +119,18 @@ class VolunteerViewsTests(TestCase):
         self.assertEqual(Volunteer.objects.count(), 0)
         send_paw_email_new.assert_not_called()
 
+    @mock.patch("volunteers.views.send_paw_email_new")
+    def test_new_view_rejects_malformed_email(self, send_paw_email_new):
+        response = self.client.post(
+            reverse("volunteers:new"),
+            data=self._valid_post_data(email="not-an-email"),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("email", response.context["form"].errors)
+        self.assertEqual(Volunteer.objects.count(), 0)
+        send_paw_email_new.assert_not_called()
+
     def test_new_view_rejects_deleted_department(self):
         deleted_department = Department.objects.create(
             department_name="Deleted Ops",
@@ -221,6 +233,12 @@ class VolunteerFormTests(TestCase):
             avail_teardown=False,
         )
         form = VolunteerForm(data=self._valid_form_data())
+        self.assertFalse(form.is_valid())
+        self.assertIn("email", form.errors)
+
+    def test_form_rejects_malformed_email(self):
+        form = VolunteerForm(data=self._valid_form_data(email="not-an-email"))
+
         self.assertFalse(form.is_valid())
         self.assertIn("email", form.errors)
 
