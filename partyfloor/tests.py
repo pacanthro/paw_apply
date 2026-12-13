@@ -239,6 +239,25 @@ class PartyfloorTests(TestCase):
         self.assertEqual(PartyHost.objects.count(), 0)
         send_email.assert_not_called()
 
+    @patch("captcha.fields.settings.CAPTCHA_TEST_MODE", True)
+    def test_new_rejects_malformed_email(self):
+        payload = self._host_payload(email="not-an-email")
+
+        with patch("partyfloor.views.send_paw_email_new") as send_email:
+            response = self.client.post(reverse("partyfloor:new"), data=payload)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("email", response.context["form"].errors)
+        self.assertEqual(PartyHost.objects.count(), 0)
+        send_email.assert_not_called()
+
+    @patch("captcha.fields.settings.CAPTCHA_TEST_MODE", True)
+    def test_host_form_rejects_malformed_email(self):
+        form = HostForm(data=self._host_payload(email="not-an-email"))
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("email", form.errors)
+
     def test_new_rejects_missing_captcha(self):
         payload = self._host_payload()
         payload.pop("captcha_0")

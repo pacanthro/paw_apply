@@ -236,6 +236,18 @@ class PanelViewsTests(TestCase):
         self.assertEqual(Panel.objects.count(), 0)
         self.assertTrue(response.context["form"].errors)
 
+    @patch("captcha.fields.settings.CAPTCHA_TEST_MODE", True)
+    @patch("panels.views.send_paw_email_new")
+    def test_new_rejects_malformed_email(self, send_paw_email_new):
+        payload = self.build_valid_payload(email="not-an-email")
+
+        response = self.client.post(reverse("panels:new"), data=payload)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("email", response.context["form"].errors)
+        self.assertEqual(Panel.objects.count(), 0)
+        send_paw_email_new.assert_not_called()
+
     def test_confirm_renders_confirmation_content(self):
         response = self.client.get(reverse("panels:confirm"))
 
@@ -245,6 +257,38 @@ class PanelViewsTests(TestCase):
 
 
 class PanelFormTests(TestCase):
+    @patch("captcha.fields.settings.CAPTCHA_TEST_MODE", True)
+    def test_form_rejects_malformed_email(self):
+        day = DaysAvailable.objects.create(
+            key="FRI", name="Friday", order=1, available_scheduling=True, party_only=False
+        )
+        slot = PanelSlot.objects.create(key="AM", name="Morning", order=1)
+        duration = PanelDuration.objects.create(key="30", name="30 Minutes", order=1)
+        payload = {
+            "email": "not-an-email",
+            "legal_name": "Panelist Legal",
+            "fan_name": "Panelist Fan",
+            "phone_number": "555-123-4567",
+            "twitter_handle": "",
+            "telegram_handle": "",
+            "panelist_bio": "Bio text",
+            "panel_name": "Awesome Panel",
+            "panel_description": "Description text",
+            "panel_duration": duration.key,
+            "equipment_needs": "Projector",
+            "mature_content": False,
+            "panel_day": [day.key],
+            "panel_times": [slot.key],
+            "check_ids": False,
+            "captcha_0": "test-captcha-key",
+            "captcha_1": "passed",
+        }
+
+        form = PanelForm(data=payload)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("email", form.errors)
+
     def test_form_queryset_filters_and_orders_days(self):
         DaysAvailable.objects.create(
             key="SUN",

@@ -9,6 +9,8 @@ from volunteers.models import TimesAvailable, Volunteer
 
 
 class VolunteerForm(forms.ModelForm):
+    email = forms.EmailField()
+
     class Meta:
         model = Volunteer
         fields = (

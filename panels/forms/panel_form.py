@@ -8,6 +8,7 @@ from core.models import DaysAvailable
 from panels.models import Panel, PanelDuration, PanelSlot    
 
 class PanelForm(forms.ModelForm):
+    email = forms.EmailField()
     captcha = CaptchaField()
     class Meta:
         model = Panel

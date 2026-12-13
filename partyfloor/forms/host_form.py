@@ -9,6 +9,7 @@ from core.models import DaysAvailable
 from partyfloor.models import PartyHost
 
 class HostForm(forms.ModelForm):
+    email = forms.EmailField()
     captcha = CaptchaField()
     class Meta:
         model = PartyHost
