@@ -7,33 +7,45 @@
 <div class="row">
     {% if event.module_volunteers_enabled %}
     <div class="col-sm-4">
-        <div class="card">
+        <div class="card h-100">
             <div class="card-body">
                 <h5 class="card-title">{{volunteer_content.card_title}}</h5>
                 <p class="card-text">{{volunteer_content.card_body}}</p>
+                {% if event.is_volunteers_open %}
                 <a href="{% url 'volunteers:index' %}" class="btn btn-primary">{{volunteer_content.card_cta}}</a>
+                {% else %}
+                <p class="card-tex bold"><span class="fw-bold">Volunteer applications open</span> {{ event.module_volunteers_start_date|date:'M d, Y'|default:"eventually." }}</p>
+                {% endif %}
             </div>
         </div>
     </div>
     {% endif %}
     {% if event.module_panels_enabled %}
     <div class="col-sm-4 d-flex align-items-stretch">
-        <div class="card">
+        <div class="card h-100">
             <div class="card-body">
                 <h5 class="card-title">{{panels_content.card_title}}</h5>
                 <p class="card-text">{{panels_content.card_body}}</p>
+                {% if event.is_panels_open %}
                 <a href="{% url 'panels:index' %}" class="btn btn-primary">{{panels_content.card_cta}}</a>
+                {% else %}
+                <p class="card-tex bold"><span class="fw-bold">Panel applications open</span> {{ event.module_panels_start_date|date:'M d, Y'|default:"eventually." }}</p>
+                {% endif %}
             </div>
         </div>
     </div>
     {% endif %}
     {% if event.module_merchants_enabled %}
     <div class="col-sm-4 d-flex align-items-stretch">
-        <div class="card">
+        <div class="card h-100">
             <div class="card-body">
                 <h5 class="card-title">{{merchant_content.card_title}}</h5>
                 <p class="card-text">{{merchant_content.card_body}}</p>
+                {% if event.is_merchants_open %}
                 <a href="{% url 'merchants:index' %}" class="btn btn-primary">{{merchant_content.card_cta}}</a>
+                {% else %}
+                <p class="card-tex bold"><span class="fw-bold">Merchant applications open</span> {{ event.module_merchants_start_date|date:'M d, Y'|default:"eventually." }}</p>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -42,33 +54,45 @@
 <div class="row mt-4">
     {% if event.module_performers_enabled %}
     <div class="col-sm-4 d-flex align-items-stretch">
-        <div class="card">
+        <div class="card h-100">
             <div class="card-body">
                 <h5 class="card-title">{{performer_content.card_title}}</h5>
                 <p class="card-text">{{performer_content.card_body}}</p>
+                {% if event.is_performers_open %}
                 <a href="{% url 'performers:index' %}" class="btn btn-primary">{{performer_content.card_cta}}</a>
+                {% else %}
+                <p class="card-tex bold"><span class="fw-bold">Performer applications open</span> {{ event.module_performers_start_date|date:'M d, Y'|default:"eventually." }}</p>
+                {% endif %}
             </div>
         </div>
     </div>
     {% endif %}
     {% if event.module_partyfloor_enabled %}
     <div class="col-sm-4 d-flex align-items-stretch">
-        <div class="card">
+        <div class="card h-100">
             <div class="card-body">
                 <h5 class="card-title">{{partyhost_content.card_title}}</h5>
                 <p class="card-text">{{partyhost_content.card_body}}</p>
+                {% if event.is_partyfloor_open %}
                 <a href="{% url 'partyfloor:index' %}" class="btn btn-primary">{{partyhost_content.card_cta}}</a>
+                {% else %}
+                <p class="card-tex bold"><span class="fw-bold">Volunteer applications open</span> {{ event.module_partyfloor_start_date|date:'M d, Y'|default:"eventually." }}</p>
+                {% endif %}
             </div>
         </div>
     </div>
     {% endif %}
     {% if event.module_competitors_enabled %}
     <div class="col-sm-4 d-flex align-items-stretch">
-        <div class="card">
+        <div class="card h-100">
             <div class="card-body">
                 <h5 class="card-title">{{competitor_content.card_title}}</h5>
                 <p class="card-text">{{competitor_content.card_body}}</p>
+                {% if event.is_competitors_open %}
                 <a href="{% url 'dancecomp:index' %}" class="btn btn-primary">{{competitor_content.card_cta}}</a>
+                {% else %}
+                <p class="card-tex bold"><span class="fw-bold">Volunteer applications open</span> {{ event.module_competitors_start_date|date:'M d, Y'|default:"eventually." }}</p>
+                {% endif %}
             </div>
         </div>
     </div>

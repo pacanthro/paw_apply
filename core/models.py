@@ -66,6 +66,41 @@ class Event(models.Model):
     def is_submissions_closed(self):
         return self.submissions_end < datetime.date.today()
 
+    def is_volunteers_open(self):
+        if not self.module_volunteers_start_date:
+            return False
+        return datetime.date.today() >= self.module_volunteers_start_date
+
+    def is_panels_open(self):
+            if not self.module_panels_start_date:
+                return False
+            return datetime.date.today() >= self.module_panels_start_date
+
+    def is_merchants_open(self):
+        if not self.module_merchants_start_date:
+            return False
+        return datetime.date.today() >= self.module_merchants_start_date
+
+    def is_performers_open(self):
+        if not self.module_performers_start_date:
+            return False
+        return datetime.date.today() >= self.module_performers_start_date
+
+    def is_partyfloor_open(self):
+        if not self.module_partyfloor_start_date:
+            return False
+        return datetime.date.today() >= self.module_partyfloor_start_date
+
+    def is_partyfloor_open(self):
+        if not self.module_partyfloor_start_date:
+            return False
+        return datetime.date.today() >= self.module_partyfloor_start_date
+
+    def is_competitors_open(self):
+        if not self.module_competitors_start_date:
+            return False
+        return datetime.date.today() >= self.module_competitors_start_date
+
     def __str__(self):
         return self.event_name
 
