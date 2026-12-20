@@ -26,6 +26,10 @@ def apply(request):
     event = get_current_event()
     content = VolunteerContent.objects.first()
     form = VolunteerForm()
+
+    if not event.is_volunteers_open():
+       return HttpResponseRedirect(reverse('volunteers:index'))
+
     context = {
         'is_volunteers': True,
         'event': event,
