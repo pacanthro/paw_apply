@@ -36,10 +36,10 @@ def __is_merchants_full():
 def index(request):
     max_merchants = 0
     merchant_count = 0
-    event = get_current_event(canBeNone=True)
+    event = get_current_event()
     content = MerchantContent.objects.first()
 
-    if (event):
+    if event:
         max_merchants = event.max_merchants
         merchant_count = Merchant.objects.filter(event=event).count()
 
@@ -54,12 +54,12 @@ def index(request):
     return render(request, 'merchants.html', context)
 
 def apply(request):
-    if (__is_merchants_full()):
-        return HttpResponseRedirect(reverse('merchants:index'))
-
     event = get_current_event()
     content = MerchantContent.objects.first()
     form = MerchantForm()
+
+    if not event.is_merchants_open() or __is_merchants_full():
+        return HttpResponseRedirect(reverse('merchants:index'))
     
     context = {
         'is_merchants': True,

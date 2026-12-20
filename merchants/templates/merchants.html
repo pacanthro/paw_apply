@@ -4,16 +4,26 @@
 
 {% block content %}
 {{page_content|safe}}
-{% if max_merchants == 0 %}
-<div class="alert alert-danger" role="alert">
-    Sorry Applictions for the Shopping District are currently closed.
-</div>
-{% elif is_merchants_full %}
-<div class="alert alert-danger" role="alert">
-    Sorry Applictions for the Shopping District are currently full.
-</div>
-{% elif event.is_submissions_closed == False and event.module_merchants_enabled %}
+{% if event.module_merchants_enabled %}
+{% if event.is_merchants_open %}
 <a href="{% url 'merchants:apply' %}" class="btn btn-primary btn-lg">Apply Now</a>
+{% elif event.is_submissions_closed %}
+<div class="alert alert-danger" role="alert">Sorry Applictions for the Shopping District are currently closed.</div>
+{% elif is_merchants_full %}
+<div class="alert alert-danger" role="alert">Sorry Applictions for the Shopping District are currently full.</div>
+{% else %}
+<div class="alert alert-info" role="alert">
+    <h3>
+        <i class="bi bi-info-circle-fill"></i>
+        <strong>Panel applications open</strong> {{ event.module_panels_start_date|date:'M d, Y'|default:"eventually." }}
+    </h3>
+</div>
+{% endif %}
+{% endif %}
+{% if max_merchants == 0 %}
+
+{% elif event.is_submissions_closed == False and event.module_merchants_enabled %}
+
 {% endif %}
 {% endblock %}
                 
