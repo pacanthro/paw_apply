@@ -26,6 +26,9 @@ def apply(request):
     event = get_current_event()
     content = PanelContent.objects.first()
     form = PanelForm()
+
+    if not event.is_panels_open():
+        return HttpResponseRedirect(reverse('panels:index'))
     
     context = {
         'is_panels': True,

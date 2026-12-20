@@ -34,12 +34,13 @@ def index(request):
     return render(request, 'partyfloor.html', context)
 
 def apply(request):
-    if (__is_partyfloor_full()):
-        return HttpResponseRedirect(reverse('partyfloor:index'))
-    
     event = get_current_event()
     content = PartyHostContent.objects.first()
     form = HostForm()
+
+    if not event.is_partyfloor_open() or __is_partyfloor_full():
+        return HttpResponseRedirect(reverse('partyfloor:index'))
+
     context =  {
         'is_partyfloor': True,
         'event': event,

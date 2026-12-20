@@ -36,26 +36,62 @@
                     <td><strong>Panels Enabled:</strong></td>
                     <td>{{event.module_panels_enabled}}</td>
                 </tr>
+                {% if event.module_panels_enabled %}
+                <tr>
+                    <td><strong>Panels Start Date:</strong></td>
+                    <td>{{event.module_panels_start_date}}</td>
+                </tr>
+                {% endif %}
                 <tr>
                     <td><strong>Merchants Enabled:</strong></td>
                     <td>{{event.module_merchants_enabled}}</td>
                 </tr>
+                {% if event.module_merchants_enabled %}
+                <tr>
+                    <td><strong>Merchants Start Date:</strong></td>
+                    <td>{{event.module_merchants_start_date}}</td>
+                </tr>
+                {% endif %}
                 <tr>
                     <td><strong>Performers Enabled:</strong></td>
                     <td>{{event.module_performers_enabled}}</td>
                 </tr>
+                {% if event.module_performers_enabled %}
+                <tr>
+                    <td><strong>Performers Start Date:</strong></td>
+                    <td>{{event.module_performers_start_date}}</td>
+                </tr>
+                {% endif %}
                 <tr>
                     <td><strong>Party Floor Enabled:</strong></td>
                     <td>{{event.module_partyfloor_enabled}}</td>
                 </tr>
+                {% if event.module_partyfloor_enabled %}
+                <tr>
+                    <td><strong>Party Floor Start Date:</strong></td>
+                    <td>{{event.module_partyfloor_start_date}}</td>
+                </tr>
+                {% endif %}
                 <tr>
                     <td><strong>Competitors Enabled:</strong></td>
                     <td>{{event.module_competitors_enabled}}</td>
                 </tr>
+                {% if event.module_competitors_enabled %}
+                <tr>
+                    <td><strong>Competitors Start Date:</strong></td>
+                    <td>{{event.module_competitors_start_date}}</td>
+                </tr>
+                {% endif %}
                 <tr>
                     <td><strong>Volunteers Enabled:</strong></td>
                     <td>{{event.module_volunteers_enabled}}</td>
                 </tr>
+                {% if event.module_volunteers_enabled %}
+                <tr>
+                    <td><strong>Volunteers Start Date:</strong></td>
+                    <td>{{event.module_volunteers_start_date}}</td>
+                </tr>
+                {% endif %}
                 <tr>
                     <td><strong>Performers Voucher:</strong></td>
                     <td>{{event.voucher_performers}}</td>

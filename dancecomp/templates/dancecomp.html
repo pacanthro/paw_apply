@@ -4,8 +4,23 @@
 
 {% block content %}
 {{page_content|safe}}
-{% if event.is_submissions_closed == False and event.module_competitors_enabled %}
+{% if event.module_competitors_enabled %}
+{% if event.is_competitors_open %}
 <a href="{% url 'dancecomp:apply' %}" class="btn btn-primary btn-lg">Apply</a>
+{% elif event.is_submissions_closed %}
+<div class="alert alert-danger">
+    <h3>
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        Dance Comp applications are closed.
+    </h3>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <h3>
+        <i class="bi bi-info-circle-fill"></i>
+        <strong>Dance Comp applications open</strong> {{ event.module_competitors_start_date|date:'M d, Y'|default:"eventually." }}
+    </h3>
+</div>
 {% endif %}
-
+{% endif %}
 {% endblock %}

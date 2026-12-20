@@ -26,6 +26,10 @@ def apply(request):
     event = get_current_event()
     content = PerformerContent.objects.first()
     form = PerformerForm()
+
+    if not event.is_performers_open():
+        return HttpResponseRedirect(reverse('performers:index'))
+
     context = {
         'is_djs': True,
         'event': event,

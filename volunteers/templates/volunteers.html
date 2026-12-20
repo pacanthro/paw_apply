@@ -1,10 +1,26 @@
 {% extends "base.html" %}
 
-{% block title %}PAW Volunteers{% endblock %}
+{% block title %}PAWCon Volunteers{% endblock %}
 
 {% block content %}
 {{ page_content|safe }}
-{% if event.is_submissions_closed == False and event.module_volunteers_enabled %}
+{% if event.module_volunteers_enabled %}
+{% if event.is_volunteers_open %}
 <a href="{% url 'volunteers:apply' %}" class="btn btn-primary btn-lg">Apply</a>
+{% elif event.is_submissions_closed %}
+<div class="alert alert-danger">
+    <h3>
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        Volutneer applications are closed.
+    </h3>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <h3>
+        <i class="bi bi-info-circle-fill"></i>
+        <strong>Volunteer applications open</strong> {{ event.module_volunteers_start_date|date:'M d, Y'|default:"eventually." }}
+    </h3>
+</div>
+{% endif %}
 {% endif %}
 {% endblock %}

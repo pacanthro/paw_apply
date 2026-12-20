@@ -20,6 +20,7 @@ class MerchantTests(TestCase):
             submissions_end=today + datetime.timedelta(days=5),
             max_merchants=1,
             module_merchants_enabled=True,
+            module_merchants_start_date=today,
         )
         self.table_full = Table.objects.create(key="FULL", name="Full", order=1, deleted=False)
         self.table_double = Table.objects.create(key="DOUB", name="Double", order=2, deleted=False)
@@ -87,6 +88,14 @@ class MerchantTests(TestCase):
 
         self.assertTrue(form.is_valid())
 
+    def test_apply_redirects_before_module_start_date(self):
+        self.event.module_merchants_start_date = datetime.date.today() + datetime.timedelta(days=1)
+        self.event.save(update_fields=["module_merchants_start_date"])
+
+        response = self.client.get(reverse("merchants:apply"))
+
+        self.assertRedirects(response, reverse("merchants:index"))
+
     def test_form_rejects_missing_required_fields(self):
         data = self._valid_form_data()
         data.pop("legal_name")
@@ -120,6 +129,7 @@ class MerchantTests(TestCase):
             submissions_end=self.event.submissions_end - datetime.timedelta(days=30),
             max_merchants=10,
             module_merchants_enabled=True,
+            module_merchants_start_date=self.event.module_merchants_start_date,
         )
         self._create_merchant(event=other_event, email="reused@example.com")
 
@@ -235,6 +245,36 @@ class MerchantTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "merchants.html")
         self.assertEqual(response.context["event"], self.event)
+
+    def test_index_shows_module_start_date_before_opening(self):
+        start_date = datetime.date.today() + datetime.timedelta(days=4)
+        self.event.module_merchants_start_date = start_date
+        self.event.save(update_fields=["module_merchants_start_date"])
+
+        response = self.client.get(reverse("merchants:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("merchants:apply"))
+        self.assertContains(response, start_date.strftime("%b %d, %Y"))
+
+    def test_index_hides_apply_button_when_submissions_closed(self):
+        self.event.submissions_end = datetime.date.today() - datetime.timedelta(days=1)
+        self.event.module_merchants_start_date = datetime.date.today() + datetime.timedelta(days=1)
+        self.event.save(update_fields=["submissions_end", "module_merchants_start_date"])
+
+        response = self.client.get(reverse("merchants:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("merchants:apply"))
+
+    def test_index_hides_module_when_disabled(self):
+        self.event.module_merchants_enabled = False
+        self.event.save(update_fields=["module_merchants_enabled"])
+
+        response = self.client.get(reverse("merchants:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("merchants:apply"))
         self.assertEqual(response.context["merchant_count"], 0)
         self.assertEqual(response.context["max_merchants"], self.event.max_merchants)
 
@@ -246,19 +286,28 @@ class MerchantTests(TestCase):
         self.assertEqual(response.context["event"], self.event)
         self.assertIn("form", response.context)
 
+    def test_apply_hides_form_when_module_disabled(self):
+        self.event.module_merchants_enabled = False
+        self.event.save(update_fields=["module_merchants_enabled"])
+
+        response = self.client.get(reverse("merchants:apply"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "<form", html=False)
+
     def test_confirm_renders_template(self):
         response = self.client.get(reverse("merchants:confirm"))
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "merch-confirm.html")
 
-    def test_index_with_no_current_event(self):
+    def test_index_with_past_event(self):
         self.event.event_end = datetime.date.today() - datetime.timedelta(days=1)
         self.event.save()
 
         response = self.client.get(reverse("merchants:index"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertIsNone(response.context["event"])
-        self.assertEqual(response.context["merchant_count"], 0)
-        self.assertEqual(response.context["max_merchants"], 0)
+        self.assertEqual(response.context["event"], self.event)
+        self.assertEqual(response.context["merchant_count"], Merchant.objects.filter(event=self.event).count())
+        self.assertEqual(response.context["max_merchants"], self.event.max_merchants)
