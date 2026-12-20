@@ -4,11 +4,30 @@
 
 {% block content %}
 {{page_content|safe}}
-{% if is_partyfloor_full %}
-<div class="alert alert-danger" role="alert">
-    Party Floor is currently full. :(
-</div>
-{% elif event.is_submissions_closed == False and event.module_partyfloor_enabled %}
+{% if event.module_partyfloor_enabled %}
+{% if event.is_partyfloor_open %}
 <a href="{% url 'partyfloor:apply' %}" class="btn btn-primary btn-lg">Apply</a>
+{% elif is_partyfloor_full %}
+<div class="alert alert-danger" role="alert">
+    <h3>
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        Party Floor is currently full. :(
+    </h3>
+</div>
+{% elif event.is_submissions_closed %}
+<div class="alert alert-danger">
+    <h3>
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        Party Floor applications are closed.
+    </h3>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <h3>
+        <i class="bi bi-info-circle-fill"></i>
+        <strong>Party Floor applications open</strong> {{ event.module_partyfloor_start_date|date:'M d, Y'|default:"eventually." }}
+    </h3>
+</div>
+{% endif %}
 {% endif %}
 {% endblock %}
