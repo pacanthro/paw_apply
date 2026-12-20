@@ -4,7 +4,23 @@
 
 {% block content %}
 {{page_content|safe}}
-{% if event.is_submissions_closed == False and event.module_panels_enabled %}
+{% if event.module_panels_enabled %}
+{% if event.is_panels_open %}
 <a href="{% url 'panels:apply' %}" class="btn btn-primary btn-lg">Apply Now</a>
+{% elif event.is_submissions_closed %}
+<div class="alert alert-danger">
+    <h3>
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        Panel applications are closed.
+    </h3>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <h3>
+        <i class="bi bi-info-circle-fill"></i>
+        <strong>Panel applications open</strong> {{ event.module_panels_start_date|date:'M d, Y'|default:"eventually." }}
+    </h3>
+</div>
+{% endif %}
 {% endif %}
 {% endblock %}
