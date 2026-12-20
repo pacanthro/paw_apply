@@ -245,6 +245,36 @@ class MerchantTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "merchants.html")
         self.assertEqual(response.context["event"], self.event)
+
+    def test_index_shows_module_start_date_before_opening(self):
+        start_date = datetime.date.today() + datetime.timedelta(days=4)
+        self.event.module_merchants_start_date = start_date
+        self.event.save(update_fields=["module_merchants_start_date"])
+
+        response = self.client.get(reverse("merchants:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("merchants:apply"))
+        self.assertContains(response, start_date.strftime("%b %d, %Y"))
+
+    def test_index_hides_apply_button_when_submissions_closed(self):
+        self.event.submissions_end = datetime.date.today() - datetime.timedelta(days=1)
+        self.event.module_merchants_start_date = datetime.date.today() + datetime.timedelta(days=1)
+        self.event.save(update_fields=["submissions_end", "module_merchants_start_date"])
+
+        response = self.client.get(reverse("merchants:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("merchants:apply"))
+
+    def test_index_hides_module_when_disabled(self):
+        self.event.module_merchants_enabled = False
+        self.event.save(update_fields=["module_merchants_enabled"])
+
+        response = self.client.get(reverse("merchants:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("merchants:apply"))
         self.assertEqual(response.context["merchant_count"], 0)
         self.assertEqual(response.context["max_merchants"], self.event.max_merchants)
 
@@ -255,6 +285,15 @@ class MerchantTests(TestCase):
         self.assertTemplateUsed(response, "merch-apply.html")
         self.assertEqual(response.context["event"], self.event)
         self.assertIn("form", response.context)
+
+    def test_apply_hides_form_when_module_disabled(self):
+        self.event.module_merchants_enabled = False
+        self.event.save(update_fields=["module_merchants_enabled"])
+
+        response = self.client.get(reverse("merchants:apply"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "<form", html=False)
 
     def test_confirm_renders_template(self):
         response = self.client.get(reverse("merchants:confirm"))

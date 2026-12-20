@@ -88,12 +88,51 @@ class DanceCompViewsTests(TestCase):
         self.assertEqual(response.context["event"], self.event)
         self.assertTrue(response.context["is_dancecomp"])
 
+    def test_index_shows_module_start_date_before_opening(self):
+        start_date = datetime.date.today() + datetime.timedelta(days=4)
+        self.event.module_competitors_start_date = start_date
+        self.event.save(update_fields=["module_competitors_start_date"])
+
+        response = self.client.get(reverse("dancecomp:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("dancecomp:apply"))
+        self.assertContains(response, start_date.strftime("%b %d, %Y"))
+
+    def test_index_hides_apply_button_when_submissions_closed(self):
+        self.event.submissions_end = datetime.date.today() - datetime.timedelta(days=1)
+        self.event.module_competitors_start_date = datetime.date.today() + datetime.timedelta(days=1)
+        self.event.save(update_fields=["submissions_end", "module_competitors_start_date"])
+
+        response = self.client.get(reverse("dancecomp:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("dancecomp:apply"))
+
+    def test_index_hides_module_when_disabled(self):
+        self.event.module_competitors_enabled = False
+        self.event.save(update_fields=["module_competitors_enabled"])
+
+        response = self.client.get(reverse("dancecomp:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("dancecomp:apply"))
+
     def test_apply_renders_form(self):
         response = self.client.get(reverse("dancecomp:apply"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "dancecomp-apply.html")
         self.assertIn("form", response.context)
         self.assertTrue(response.context["is_dancecomp"])
+
+    def test_apply_hides_form_when_module_disabled(self):
+        self.event.module_competitors_enabled = False
+        self.event.save(update_fields=["module_competitors_enabled"])
+
+        response = self.client.get(reverse("dancecomp:apply"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "<form", html=False)
 
     def test_apply_redirects_before_module_start_date(self):
         self.event.module_competitors_start_date = datetime.date.today() + datetime.timedelta(days=1)

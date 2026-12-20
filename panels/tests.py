@@ -88,6 +88,17 @@ class PanelViewsTests(TestCase):
         self.assertContains(response, "<strong>content</strong>", html=True)
         self.assertContains(response, reverse("panels:apply"))
 
+    def test_index_shows_module_start_date_before_opening(self):
+        start_date = datetime.date.today() + datetime.timedelta(days=4)
+        self.event.module_panels_start_date = start_date
+        self.event.save(update_fields=["module_panels_start_date"])
+
+        response = self.client.get(reverse("panels:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("panels:apply"))
+        self.assertContains(response, start_date.strftime("%b %d, %Y"))
+
     def test_index_hides_apply_button_when_submissions_closed(self):
         self.event.submissions_end = datetime.date.today() - datetime.timedelta(days=1)
         self.event.module_panels_start_date = datetime.date.today() + datetime.timedelta(days=1)
@@ -171,6 +182,15 @@ class PanelViewsTests(TestCase):
         self.assertEqual(kwargs["subject"], "PAWCon Panel Submission")
         self.assertEqual(kwargs["recipient_list"], [payload["email"]])
         self.assertEqual(kwargs["reply_to"], "panels@example.com")
+
+    @patch("captcha.fields.settings.CAPTCHA_TEST_MODE", True)
+    @patch("panels.views.send_paw_email_new", side_effect=RuntimeError("email service unavailable"))
+    def test_new_email_failure_propagates_after_panel_is_saved(self, send_paw_email_new):
+        with self.assertRaisesMessage(RuntimeError, "email service unavailable"):
+            self.client.post(reverse("panels:new"), data=self.build_valid_payload())
+
+        self.assertEqual(Panel.objects.count(), 1)
+        send_paw_email_new.assert_called_once()
 
     @patch("panels.views.send_paw_email_new")
     def test_new_invalid_captcha_renders_error_without_sending_email(self, send_paw_email_new):

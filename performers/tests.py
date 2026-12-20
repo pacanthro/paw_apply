@@ -61,6 +61,17 @@ class PerformerViewsTests(TestCase):
         self.assertContains(response, "<strong>content</strong>", html=True)
         self.assertContains(response, reverse("performers:apply"))
 
+    def test_index_shows_module_start_date_before_opening(self):
+        start_date = datetime.date.today() + datetime.timedelta(days=4)
+        self.event.module_performers_start_date = start_date
+        self.event.save(update_fields=["module_performers_start_date"])
+
+        response = self.client.get(reverse("performers:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("performers:apply"))
+        self.assertContains(response, start_date.strftime("%b %d, %Y"))
+
     def test_index_hides_apply_button_when_submissions_closed(self):
         self.event.submissions_end = datetime.date.today() - datetime.timedelta(days=1)
         self.event.module_performers_start_date = datetime.date.today() + datetime.timedelta(days=1)
