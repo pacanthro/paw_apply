@@ -4,7 +4,23 @@
 
 {% block content %}
 {{ page_content|safe }}
-{% if event.is_submissions_closed == False and event.module_performers_enabled %}
-<a href="{% url 'performers:apply' %}" class="btn btn-primary btn-lg">Apply</a>
+{% if event.module_performers_enabled %}
+{% if event.is_performers_open %}
+<a href="{% url 'volunteers:apply' %}" class="btn btn-primary btn-lg">Apply</a>
+{% elif event.is_submissions_closed %}
+<div class="alert alert-danger">
+    <h3>
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        DJ applications are closed.
+    </h3>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <h3>
+        <i class="bi bi-info-circle-fill"></i>
+        <strong>DJ applications open</strong> {{ event.module_performers_start_date|date:'M d, Y'|default:"eventually." }}
+    </h3>
+</div>
+{% endif %}
 {% endif %}
 {% endblock %}
