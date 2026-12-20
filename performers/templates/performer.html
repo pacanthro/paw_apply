@@ -6,7 +6,7 @@
 {{ page_content|safe }}
 {% if event.module_performers_enabled %}
 {% if event.is_performers_open %}
-<a href="{% url 'volunteers:apply' %}" class="btn btn-primary btn-lg">Apply</a>
+<a href="{% url 'performers:apply' %}" class="btn btn-primary btn-lg">Apply</a>
 {% elif event.is_submissions_closed %}
 <div class="alert alert-danger">
     <h3>
