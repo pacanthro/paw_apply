@@ -26,6 +26,9 @@ def apply(request):
     content = CompetitorContent.objects.first()
     form = CompetitorForm()
 
+    if not event.is_competitors_open():
+        return HttpResponseRedirect(reverse('dancecomp:index'))
+
     context = {
         'is_dancecomp': True,
         'event': event,
