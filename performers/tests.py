@@ -18,6 +18,7 @@ class PerformerViewsTests(TestCase):
             event_end=today + datetime.timedelta(days=2),
             submissions_end=today + datetime.timedelta(days=1),
             module_performers_enabled=True,
+            module_performers_start_date=today,
         )
         self.content = PerformerContent.objects.create(
             card_title="Performer Card",
@@ -62,7 +63,8 @@ class PerformerViewsTests(TestCase):
 
     def test_index_hides_apply_button_when_submissions_closed(self):
         self.event.submissions_end = datetime.date.today() - datetime.timedelta(days=1)
-        self.event.save(update_fields=["submissions_end"])
+        self.event.module_performers_start_date = datetime.date.today() + datetime.timedelta(days=1)
+        self.event.save(update_fields=["submissions_end", "module_performers_start_date"])
 
         response = self.client.get(reverse("performers:index"))
 
@@ -88,6 +90,14 @@ class PerformerViewsTests(TestCase):
         self.assertIsInstance(response.context["form"], PerformerForm)
         self.assertContains(response, "<em>content</em>", html=True)
         self.assertContains(response, 'action="%s"' % reverse("performers:new"))
+
+    def test_apply_redirects_before_module_start_date(self):
+        self.event.module_performers_start_date = datetime.date.today() + datetime.timedelta(days=1)
+        self.event.save(update_fields=["module_performers_start_date"])
+
+        response = self.client.get(reverse("performers:apply"))
+
+        self.assertRedirects(response, reverse("performers:index"))
 
     def test_apply_hides_form_when_module_disabled(self):
         self.event.module_performers_enabled = False

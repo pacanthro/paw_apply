@@ -18,6 +18,8 @@ class VolunteerViewsTests(TestCase):
             event_start=today,
             event_end=today + datetime.timedelta(days=1),
             submissions_end=today + datetime.timedelta(days=1),
+            module_volunteers_enabled=True,
+            module_volunteers_start_date=today,
         )
         VolunteerContent.objects.create(
             card_title="Volunteer Card",
@@ -79,6 +81,14 @@ class VolunteerViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "volunteer-apply.html")
         self.assertIn("form", response.context)
+
+    def test_apply_redirects_before_module_start_date(self):
+        self.event.module_volunteers_start_date = datetime.date.today() + datetime.timedelta(days=1)
+        self.event.save(update_fields=["module_volunteers_start_date"])
+
+        response = self.client.get(reverse("volunteers:apply"))
+
+        self.assertRedirects(response, reverse("volunteers:index"))
 
     @override_settings(VOLUNTEER_EMAIL="volunteer@example.com")
     @mock.patch("volunteers.views.send_paw_email_new")

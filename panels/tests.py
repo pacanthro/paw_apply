@@ -17,6 +17,7 @@ class PanelViewsTests(TestCase):
             event_end=today + datetime.timedelta(days=3),
             submissions_end=today,
             module_panels_enabled=True,
+            module_panels_start_date=today,
         )
         self.content = PanelContent.objects.create(
             card_title="Panel Card",
@@ -89,7 +90,8 @@ class PanelViewsTests(TestCase):
 
     def test_index_hides_apply_button_when_submissions_closed(self):
         self.event.submissions_end = datetime.date.today() - datetime.timedelta(days=1)
-        self.event.save(update_fields=["submissions_end"])
+        self.event.module_panels_start_date = datetime.date.today() + datetime.timedelta(days=1)
+        self.event.save(update_fields=["submissions_end", "module_panels_start_date"])
 
         response = self.client.get(reverse("panels:index"))
 
@@ -115,6 +117,14 @@ class PanelViewsTests(TestCase):
         self.assertIsInstance(response.context["form"], PanelForm)
         self.assertContains(response, "<em>content</em>", html=True)
         self.assertContains(response, 'action="%s"' % reverse("panels:new"))
+
+    def test_apply_redirects_before_module_start_date(self):
+        self.event.module_panels_start_date = datetime.date.today() + datetime.timedelta(days=1)
+        self.event.save(update_fields=["module_panels_start_date"])
+
+        response = self.client.get(reverse("panels:apply"))
+
+        self.assertRedirects(response, reverse("panels:index"))
 
     def test_apply_hides_form_when_module_disabled(self):
         self.event.module_panels_enabled = False

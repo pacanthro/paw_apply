@@ -23,6 +23,7 @@ class PartyfloorTests(TestCase):
             module_merchants_enabled=False,
             module_performers_enabled=False,
             module_partyfloor_enabled=True,
+            module_partyfloor_start_date=self.today,
             module_competitors_enabled=False,
             voucher_performers="",
             voucher_volunteer="",
@@ -109,6 +110,8 @@ class PartyfloorTests(TestCase):
         self.assertContains(response, "Interstitial content")
 
     def test_index_marks_partyfloor_full_at_capacity(self):
+        self.event.module_partyfloor_start_date = self.today + datetime.timedelta(days=1)
+        self.event.save(update_fields=["module_partyfloor_start_date"])
         for i in range(5):
             self._create_host(
                 email=f"host{i}@example.com",
@@ -149,6 +152,14 @@ class PartyfloorTests(TestCase):
         self.assertIsInstance(response.context["form"], HostForm)
         self.assertContains(response, "Apply content")
         self.assertContains(response, 'action="%s"' % reverse("partyfloor:new"))
+
+    def test_apply_redirects_before_module_start_date(self):
+        self.event.module_partyfloor_start_date = self.today + datetime.timedelta(days=1)
+        self.event.save(update_fields=["module_partyfloor_start_date"])
+
+        response = self.client.get(reverse("partyfloor:apply"))
+
+        self.assertRedirects(response, reverse("partyfloor:index"))
 
     def test_apply_hides_form_when_module_disabled(self):
         self.event.module_partyfloor_enabled = False
@@ -210,6 +221,7 @@ class PartyfloorTests(TestCase):
             module_merchants_enabled=False,
             module_performers_enabled=False,
             module_partyfloor_enabled=True,
+            module_partyfloor_start_date=self.today - datetime.timedelta(days=60),
             module_competitors_enabled=False,
             voucher_performers="",
             voucher_volunteer="",

@@ -24,6 +24,7 @@ class DanceCompViewsTests(TestCase):
             module_performers_enabled=False,
             module_partyfloor_enabled=False,
             module_competitors_enabled=True,
+            module_competitors_start_date=today,
             voucher_performers="",
             voucher_volunteer="",
         )
@@ -93,6 +94,14 @@ class DanceCompViewsTests(TestCase):
         self.assertTemplateUsed(response, "dancecomp-apply.html")
         self.assertIn("form", response.context)
         self.assertTrue(response.context["is_dancecomp"])
+
+    def test_apply_redirects_before_module_start_date(self):
+        self.event.module_competitors_start_date = datetime.date.today() + datetime.timedelta(days=1)
+        self.event.save(update_fields=["module_competitors_start_date"])
+
+        response = self.client.get(reverse("dancecomp:apply"))
+
+        self.assertRedirects(response, reverse("dancecomp:index"))
 
     def test_confirm_renders(self):
         response = self.client.get(reverse("dancecomp:confirm"))
